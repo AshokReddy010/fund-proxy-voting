@@ -1,0 +1,49 @@
+name: GCP connection check
+
+# Proves GitHub can reach Google Cloud through Workload Identity Federation (no stored keys),
+# and that the pipeline account can use BigQuery and the raw-data bucket.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/cloud-pipeline]
+    paths: [.github/workflows/gcp-check.yml]
+
+permissions:
+  contents: read
+  id-token: write   # lets the job ask GitHub for a short-lived OIDC token
+
+env:
+  GCP_PROJECT: fund-proxy-voting-ashok
+  WIF_PROVIDER: projects/471753147788/locations/global/workloadIdentityPools/github/providers/github-repo
+  SERVICE_ACCOUNT: github-pipeline@fund-proxy-voting-ashok.iam.gserviceaccount.com
+  RAW_BUCKET: gs://fund-proxy-voting-ashok-raw
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Who am I
+        run: gcloud auth list --filter=status:ACTIVE --format="value(account)"
+      - name: Bucket read and write
+        run: |
+          echo "check $(date -u +%FT%TZ)" > check.txt
+          gcloud storage cp check.txt "$RAW_BUCKET/_checks/check.txt"
+          gcloud storage ls "$RAW_BUCKET/_checks/"
+          gcloud storage rm "$RAW_BUCKET/_checks/check.txt"
+      - name: BigQuery create, query, drop
+        run: |
+          bq --project_id="$GCP_PROJECT" --location=US mk --dataset "$GCP_PROJECT:_connection_check"
+          bq --project_id="$GCP_PROJECT" --location=US query --use_legacy_sql=false --format=pretty "select 'connected' as status, current_timestamp() as at"
+          bq --project_id="$GCP_PROJECT" rm -r -f -d "$GCP_PROJECT:_connection_check"
+      - name: Can reach the SEC (needed for the cloud data collection)
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: |
+          curl -sS -o /dev/null -w "SEC EDGAR responded %{http_code} in %{time_total}s\n" \
+            -A "Personal research ${SEC_CONTACT_EMAIL:-contact-not-set}" \
+            "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=N-PX&count=10"

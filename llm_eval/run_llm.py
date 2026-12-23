@@ -108,7 +108,7 @@ def main():
             rows = todo.iloc[start:start + args.batch]
             batch = [{"id": r.id, "company": r.company, "title": r.title} for r in rows.itertuples()]
             if args.mock:
-                labels = dict(zip(rows["id"], rows["rule_label"]))
+                labels = dict(zip(rows["id"], rows["rule_label"], strict=False))
             else:
                 labels = parse_reply(ask(model, system_prompt, batch, key))
                 time.sleep(2)

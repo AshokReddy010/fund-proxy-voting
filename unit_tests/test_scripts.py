@@ -7,8 +7,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import download_votes  # noqa: E402
 import label_proposals  # noqa: E402
+
+import download_votes  # noqa: E402
 
 VOTE_XML = """<?xml version="1.0"?>
 <inf:proxyVoteTable xmlns:inf="http://www.sec.gov/edgar/document/npxproxy/informationtable">
@@ -39,7 +40,7 @@ def test_vote_file_gives_one_row_per_vote_record(tmp_path):
     count = download_votes.parse_votes(path, "0001-25-000001", csv.writer(out))
     rows = list(csv.reader(io.StringIO(out.getvalue())))
     assert count == 2 and len(rows) == 2
-    first = dict(zip(download_votes.VOTE_COLS, rows[0]))
+    first = dict(zip(download_votes.VOTE_COLS, rows[0], strict=False))
     assert first["issuer_name"] == "Alcoa Corp"          # repeated spaces are tidied
     assert first["cusip"] == "013872106"                 # the leading zero survives
     assert first["categories"] == "ENVIRONMENT OR CLIMATE|OTHER SOCIAL ISSUES"

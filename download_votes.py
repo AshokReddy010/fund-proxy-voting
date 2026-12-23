@@ -27,6 +27,7 @@ from pathlib import Path
 
 import requests
 
+
 def quarters_to_date(start=(2024, 3)):
     """Every quarter from the first structured N-PX filings up to the current quarter."""
     from datetime import date

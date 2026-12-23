@@ -100,7 +100,7 @@ def main(threshold=0.5):
     group_ids = {}
     for meeting, rows in p.sort_values("fund_votes", ascending=False).groupby("meeting_key", sort=False):
         heads = []
-        for index, wording in zip(rows.index, rows["wording"]):
+        for index, wording in zip(rows.index, rows["wording"], strict=False):
             best, best_score = None, 0.0
             for head_number, head in enumerate(heads):
                 score = similarity(wording, head)

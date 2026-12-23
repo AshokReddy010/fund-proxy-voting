@@ -40,7 +40,7 @@ def headline():
         rows = data[data["fund_group"] == key].sort_values("report_year")
         years, values = rows["report_year"].tolist(), rows["pct_for_all_votes"].tolist()
         ax.plot(years, values, color=colour, lw=2, marker="o", ms=8, mec="white", mew=1.5)
-        for year, value in zip(years, values):
+        for year, value in zip(years, values, strict=False):
             ax.annotate(f"{value:.0f}%", (year, value), textcoords="offset points", xytext=(0, 10), ha="center", color=INK, fontsize=10)
         ax.text(years[-1] + 0.12, values[-1], label, color=INK, va="center", fontsize=10)
     years = sorted(data["report_year"].unique())
@@ -90,7 +90,7 @@ def spread():
     counts = [int(((data["pct_for"] >= low) & (data["pct_for"] < high)).sum()) for low, high, _ in bands]
     fig, ax = plt.subplots(figsize=(8.4, 4.2))
     bars = ax.bar([label for _, _, label in bands], counts, color=BLUE, width=0.62)
-    for bar, count in zip(bars, counts):
+    for bar, count in zip(bars, counts, strict=False):
         ax.text(bar.get_x() + bar.get_width() / 2, count + max(counts) * 0.02, str(count), ha="center", color=INK, fontsize=11)
     ax.grid(axis="x", visible=False)
     ax.set_ylim(0, max(counts) * 1.15)
